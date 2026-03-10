@@ -22,6 +22,14 @@ const User = sequelize.define("user", {
    avatarURL: {
     type: DataTypes.STRING,
   },
+  verify: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  verificationToken: {
+    type: DataTypes.STRING,
+  },
+  
 });
 
 export default User;
