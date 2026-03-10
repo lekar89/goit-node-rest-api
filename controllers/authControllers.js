@@ -6,8 +6,19 @@ import { loginSchema } from "../schemas/authSchemas.js";
 import gravatar from "gravatar";
 import path from "path"; 
 import fs from "fs/promises";
+import nodemailer from "nodemailer";
+import { nanoid } from "nanoid";
 
 
+const transporter = nodemailer.createTransport({
+  host: "smtp.ukr.net",
+  port: 465,
+  secure: true,
+  auth: {
+    user: process.env.UKRNET_EMAIL,
+    pass: process.env.UKRNET_PASSWORD,
+  },
+});
 
 export const register = async (req, res) => {
   try {
@@ -20,7 +31,6 @@ export const register = async (req, res) => {
     const { email, password } = req.body;
     const avatarURL = gravatar.url(email, { s: "250", d: "retro" }, true);
 
-
     const existingUser = await User.findOne({ where: { email } });
 
     if (existingUser) {
@@ -29,11 +39,24 @@ export const register = async (req, res) => {
 
     const hashPassword = await bcrypt.hash(password, 10);
 
+    const verificationToken = nanoid();
+
     const user = await User.create({
       email,
       password: hashPassword,
-    avatarURL,
-      
+      avatarURL,
+      verificationToken,
+    });
+
+    const verifyUrl = `${process.env.BASE_URL}/auth/verify/${verificationToken}`;
+
+    await transporter.sendMail({
+      from: process.env.UKRNET_EMAIL,
+      to: email,
+      subject: "Verify your email",
+      html: `<h2>Email verification</h2>
+             <p>Click the link below:</p>
+             <a href="${verifyUrl}">${verifyUrl}</a>`,
     });
 
     res.status(201).json({
@@ -64,6 +87,12 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Email or password is wrong" });
     }
 
+    if (!user.verify) {
+      return res.status(401).json({
+        message: "Email not verified",
+      });
+    }
+
     const passwordCompare = await bcrypt.compare(password, user.password);
 
     if (!passwordCompare) {
@@ -74,7 +103,9 @@ export const login = async (req, res) => {
       id: user.id,
     };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "23h" });
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: "23h",
+    });
 
     await user.update({ token });
 
@@ -162,6 +193,28 @@ export const verifyEmail = async (req, res, next) => {
     await user.save();
 
     res.status(200).json({ message: "Verification successful" });
+  } catch (err) {
+    next(err);
+  }
+};
+export const resendVerificationEmail = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: "missing required field email" });
+
+    const user = await User.findOne({ where: { email } });
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (user.verify) return res.status(400).json({ message: "Verification has already been passed" });
+
+    const verifyUrl = `http://localhost:3000/api/auth/verify/${user.verificationToken}`;
+    await transporter.sendMail({
+      from: process.env.UKRNET_EMAIL,
+      to: email,
+      subject: "Email Verification",
+      html: `<a href="${verifyUrl}">Click to verify your email</a>`,
+    });
+
+    res.status(200).json({ message: "Verification email sent" });
   } catch (err) {
     next(err);
   }

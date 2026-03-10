@@ -16,8 +16,8 @@ router.post("/login", login);
 router.post("/logout", authMiddleware, logout);
 router.get("/current", authMiddleware, getCurrentUser);
 router.patch("/avatars", authMiddleware, upload.single("avatar"), updateAvatar);
-authRouter.get("/verify/:verificationToken", verifyEmail);
-authRouter.post("/verify", resendVerificationEmail);
+router.post("/verify", resendVerificationEmail);
+router.get("/verify/:verificationToken", verifyEmail);
 
 
 export default router;

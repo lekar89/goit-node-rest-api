@@ -5,9 +5,11 @@ import "dotenv/config";
 import connectDatabase from "./db/connectDatabase.js"; 
 import contactsRouter from "./routes/contactsRouter.js";
 import authRouter from "./routes/authRouter.js";
+import dotenv from "dotenv";
 
 const app = express();
 
+dotenv.config();
 app.use(morgan("tiny"));
 app.use(cors());
 app.use(express.json());
