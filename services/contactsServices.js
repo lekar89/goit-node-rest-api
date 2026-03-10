@@ -1,46 +1,50 @@
 import Contact from "../db/models/contact.js";
 
-const listContacts = async () => {
-  return await Contact.findAll();
+const listContacts = async (ownerId) => {
+  return Contact.findAll({
+    where: { owner: ownerId },
+  });
 };
 
-const getContactById = async (id) => {
-  return await Contact.findByPk(id);
+const getContactById = async (id, ownerId) => {
+  return Contact.findOne({
+    where: { id, owner: ownerId },
+  });
 };
 
 const addContact = async (body) => {
-  return await Contact.create(body);
+  return Contact.create(body);
 };
 
-const removeContact = async (id) => {
-  const contact = await Contact.findByPk(id);
+const removeContact = async (id, ownerId) => {
+  const contact = await Contact.findOne({
+    where: { id, owner: ownerId },
+  });
 
-  if (!contact) {
-    return null;
-  }
+  if (!contact) return null;
 
   await contact.destroy();
   return contact;
 };
 
-const updateContact = async (id, body) => {
-  const contact = await Contact.findByPk(id);
+const updateContact = async (id, ownerId, body) => {
+  const contact = await Contact.findOne({
+    where: { id, owner: ownerId },
+  });
 
-  if (!contact) {
-    return null;
-  }
+  if (!contact) return null;
 
-  return await contact.update(body);
+  return contact.update(body);
 };
 
-const updateStatusContact = async (id, body) => {
-  const contact = await Contact.findByPk(id);
+const updateStatusContact = async (id, ownerId, body) => {
+  const contact = await Contact.findOne({
+    where: { id, owner: ownerId },
+  });
 
-  if (!contact) {
-    return null;
-  }
+  if (!contact) return null;
 
-  return await contact.update({ favorite: body.favorite });
+  return contact.update(body);
 };
 
 export default {

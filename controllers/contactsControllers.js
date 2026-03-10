@@ -3,17 +3,17 @@ import { createContactSchema, updateContactSchema } from "../schemas/contactsSch
 
 export async function getAllContacts(req, res, next) {
   try {
-    const contacts = await contactsService.listContacts();
+    const contacts = await contactsService.listContacts(req.user.id);
     res.status(200).json(contacts);
   } catch (err) {
-    next(err); 
+    next(err);
   }
 }
 
 export const getOneContact = async (req, res) => {
   try {
     const { id } = req.params;
-    const contact = await contactsService.getContactById(id);
+    const contact = await contactsService.getContactById(id, req.user.id);
 
     if (!contact) {
       return res.status(404).json({ message: "Not found" });
@@ -28,7 +28,7 @@ export const getOneContact = async (req, res) => {
 export const deleteContact = async (req, res) => {
   try {
     const { id } = req.params;
-    const removed = await contactsService.removeContact(id);
+    const removed = await contactsService.removeContact(id,req.user.id);
 
     if (!removed) {
       return res.status(404).json({ message: "Not found" });
@@ -41,18 +41,26 @@ export const deleteContact = async (req, res) => {
 };
 
 
+
 export const createContact = async (req, res) => {
   try {
     const { error } = createContactSchema.validate(req.body);
+
     if (error) {
       return res.status(400).json({ message: error.message });
     }
 
-    const newContact = await contactsService.addContact(req.body);
+    const { name, email, phone } = req.body;
+
+    const newContact = await contactsService.addContact({
+      name,
+      email,
+      phone,
+      owner: req.user.id,
+    });
 
     res.status(201).json(newContact);
   } catch (err) {
-    console.error(err);
     res.status(500).json({ message: err.message });
   }
 };
@@ -66,7 +74,8 @@ export const updateContact = async (req, res) => {
     }
 
     const { id } = req.params;
-    const updated = await contactsService.updateContact(id, req.body);
+    const updated = await contactsService.updateContact(id, req.user.id,
+  req.body);
 
     if (!updated) {
       return res.status(404).json({ message: "Not found" });
@@ -86,7 +95,7 @@ export const updateFavorite = async (req, res) => {
       return res.status(400).json({ message: "missing field favorite" });
     }
 
-    const updated = await contactsService.updateStatusContact(contactId, req.body);
+    const updated = await contactsService.updateStatusContact(contactId, req.user.id, req.body);
 
     if (!updated) {
       return res.status(404).json({ message: "Not found" });
