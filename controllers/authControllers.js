@@ -3,6 +3,11 @@ import User from "../db/models/user.js";
 import { registerSchema } from "../schemas/authSchemas.js";
 import jwt from "jsonwebtoken";
 import { loginSchema } from "../schemas/authSchemas.js";
+import gravatar from "gravatar";
+import path from "path"; 
+import fs from "fs/promises";
+
+
 
 export const register = async (req, res) => {
   try {
@@ -13,6 +18,8 @@ export const register = async (req, res) => {
     }
 
     const { email, password } = req.body;
+    const avatarURL = gravatar.url(email, { s: "250", d: "retro" }, true);
+
 
     const existingUser = await User.findOne({ where: { email } });
 
@@ -25,6 +32,8 @@ export const register = async (req, res) => {
     const user = await User.create({
       email,
       password: hashPassword,
+    avatarURL,
+      
     });
 
     res.status(201).json({
@@ -108,6 +117,32 @@ export const getCurrentUser = async (req, res) => {
       email: user.email,
       subscription: user.subscription,
     });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const updateAvatar = async (req, res) => {
+  try {
+    const { file } = req;
+    if (!file) {
+      return res.status(400).json({ message: "File not uploaded" });
+    }
+
+    const avatarsDir = path.join(process.cwd(), "public", "avatars");
+    await fs.mkdir(avatarsDir, { recursive: true });
+
+    const ext = path.extname(file.originalname);
+    const newFilename = `${req.user.id}-${Date.now()}${ext}`;
+    const finalPath = path.join(avatarsDir, newFilename);
+
+    await fs.rename(file.path, finalPath);
+
+    const avatarURL = `/avatars/${newFilename}`;
+    req.user.avatarURL = avatarURL;
+    await req.user.save();
+
+    res.status(200).json({ avatarURL });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
